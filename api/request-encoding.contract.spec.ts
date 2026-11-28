@@ -63,4 +63,19 @@ for (const { endpoint, payload } of createCases) {
     expect(collection.status()).toBe(200);
     expect(await collection.json()).toContainEqual(created);
   });
+
+  test(`@api @contract POST ${endpoint} preserves Unicode scalar encoding boundaries`, async ({ request, mockApiServer }) => {
+    const text = '\u007f\u0080\u07ff\u0800\ud7ff\ue000\uffff\u{10000}\u{10ffff}';
+    const data = JSON.stringify(payload).replace('MARKER', text);
+    const response = await request.post(`${mockApiServer.baseUrl}${endpoint}`, {
+      headers: { 'content-type': 'application/json' },
+      data: Buffer.from(data),
+    });
+    expect(response.status()).toBe(201);
+    const created = await response.json();
+    expect(created).toMatchObject(JSON.parse(data));
+    const collection = await request.get(`${mockApiServer.baseUrl}${endpoint}`);
+    expect(collection.status()).toBe(200);
+    expect(await collection.json()).toContainEqual(created);
+  });
 }
