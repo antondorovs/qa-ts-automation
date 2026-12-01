@@ -52,6 +52,26 @@ for (const { endpoint, fields, payload } of createCases) {
     expect(await after.json()).toEqual(records);
   });
 
+  test(`@api @contract POST ${endpoint} preserves Unicode padding around required text`, async ({ request, mockApiServer }) => {
+    const url = `${mockApiServer.baseUrl}${endpoint}`;
+    const before = await request.get(url);
+    expect(before.status()).toBe(200);
+    const records = await before.json();
+    const data = {
+      ...payload,
+      ...Object.fromEntries(fields.map((field) => [field, `\u00a0\u2003${field}\u2028\ufeff`])),
+    };
+
+    const response = await request.post(url, { data });
+    expect(response.status()).toBe(201);
+    const created = await response.json();
+    expect(created).toMatchObject(data);
+
+    const after = await request.get(url);
+    expect(after.status()).toBe(200);
+    expect(await after.json()).toEqual([...records, created]);
+  });
+
   test(`@api @contract POST ${endpoint} preserves nonblank text and creates one record`, async ({ request, mockApiServer }) => {
     const url = `${mockApiServer.baseUrl}${endpoint}`;
     const before = await request.get(url);
