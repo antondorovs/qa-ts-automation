@@ -18,6 +18,15 @@ const createCases = [
   },
 ];
 
+const blankTextValues = [
+  '',
+  ' \t\n ',
+  '\u00a0\u202f', // Nonbreaking spaces.
+  '\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u205f\u3000', // Unicode spaces.
+  '\u2028\u2029', // Line and paragraph separators.
+  '\ufeff', // Byte order mark treated as whitespace by trim().
+];
+
 for (const { endpoint, fields, payload } of createCases) {
   test(`@api @contract POST ${endpoint} rejects missing, blank and non-string required text`, async ({ request, mockApiServer }) => {
     const url = `${mockApiServer.baseUrl}${endpoint}`;
@@ -26,7 +35,7 @@ for (const { endpoint, fields, payload } of createCases) {
     const records = await before.json();
 
     for (const field of fields) {
-      for (const value of [undefined, null, '', ' \t\n ', 17, false, {}, []]) {
+      for (const value of [undefined, null, ...blankTextValues, 17, false, {}, []]) {
         await test.step(`${field}=${JSON.stringify(value) ?? 'omitted'}`, async () => {
           const response = await request.post(url, { data: { ...payload, [field]: value } });
           expect(response.status()).toBe(400);
