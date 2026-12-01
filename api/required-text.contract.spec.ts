@@ -50,6 +50,15 @@ for (const { endpoint, fields, payload } of createCases) {
     const after = await request.get(url);
     expect(after.status()).toBe(200);
     expect(await after.json()).toEqual(records);
+
+    const validResponse = await request.post(url, { data: payload });
+    expect(validResponse.status()).toBe(201);
+    const created = await validResponse.json();
+    expect(created).toEqual({ ...payload, id: records.length + 1 });
+
+    const afterCreation = await request.get(url);
+    expect(afterCreation.status()).toBe(200);
+    expect(await afterCreation.json()).toEqual([...records, created]);
   });
 
   test(`@api @contract POST ${endpoint} preserves Unicode padding around required text`, async ({ request, mockApiServer }) => {
