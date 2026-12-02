@@ -29,6 +29,25 @@ for (const { endpoint, parameter } of [
     }
   });
 
+  test(`@api @contract GET ${endpoint} rejects encoded duplicate ${parameter} names`, async ({ request, mockApiServer }) => {
+    const encodedParameter = [...parameter].map((character) => (
+      `%${character.charCodeAt(0).toString(16)}`
+    )).join('');
+
+    for (const query of [
+      `${parameter}=1&${encodedParameter}=2`,
+      `${encodedParameter}=1&${parameter}=invalid`,
+    ]) {
+      await test.step(query, async () => {
+        const response = await request.get(`${mockApiServer.baseUrl}${endpoint}?${query}`);
+
+        expect(response.status()).toBe(400);
+        expect(response.headers()['content-type']).toContain('application/json');
+        expect(await response.json()).toEqual({ error: `${parameter} must appear at most once` });
+      });
+    }
+  });
+
   test(`@api @contract GET ${endpoint} preserves omitted and valid ${parameter} filters`, async ({ request, mockApiServer }) => {
     const response = await request.get(`${mockApiServer.baseUrl}${endpoint}`);
     expect(response.status()).toBe(200);
