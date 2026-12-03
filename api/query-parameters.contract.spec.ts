@@ -4,6 +4,10 @@ for (const { endpoint, parameter } of [
   { endpoint: '/posts', parameter: 'userId' },
   { endpoint: '/comments', parameter: 'postId' },
 ]) {
+  const encodedParameter = [...parameter].map((character) => (
+    `%${character.charCodeAt(0).toString(16)}`
+  )).join('');
+
   test(`@api @contract GET ${endpoint} rejects invalid ${parameter} filters`, async ({ request, mockApiServer }) => {
     for (const value of ['invalid', '', '0', '-1', '1.5', '1e0', 'Infinity', '9007199254740992']) {
       await test.step(`filter ${JSON.stringify(value)}`, async () => {
@@ -30,10 +34,6 @@ for (const { endpoint, parameter } of [
   });
 
   test(`@api @contract GET ${endpoint} rejects encoded duplicate ${parameter} names`, async ({ request, mockApiServer }) => {
-    const encodedParameter = [...parameter].map((character) => (
-      `%${character.charCodeAt(0).toString(16)}`
-    )).join('');
-
     for (const query of [
       `${parameter}=1&${encodedParameter}=2`,
       `${encodedParameter}=1&${parameter}=invalid`,
@@ -45,6 +45,22 @@ for (const { endpoint, parameter } of [
         expect(response.headers()['content-type']).toContain('application/json');
         expect(await response.json()).toEqual({ error: `${parameter} must appear at most once` });
       });
+    }
+  });
+
+  test(`@api @contract GET ${endpoint} applies encoded ${parameter} names and values`, async ({ request, mockApiServer }) => {
+    const response = await request.get(`${mockApiServer.baseUrl}${endpoint}`);
+    expect(response.status()).toBe(200);
+    const all: Record<string, unknown>[] = await response.json();
+    expect(all.some((item) => item[parameter] === 1)).toBe(true);
+    expect(all.some((item) => item[parameter] !== 1)).toBe(true);
+
+    for (const value of ['1', '01', String(Number.MAX_SAFE_INTEGER)]) {
+      const encodedValue = [...value].map((digit) => `%${digit.charCodeAt(0).toString(16)}`).join('');
+      const filtered = await request.get(`${mockApiServer.baseUrl}${endpoint}?${encodedParameter}=${encodedValue}`);
+
+      expect(filtered.status()).toBe(200);
+      expect(await filtered.json()).toEqual(all.filter((item) => item[parameter] === Number(value)));
     }
   });
 
