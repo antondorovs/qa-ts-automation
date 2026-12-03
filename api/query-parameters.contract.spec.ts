@@ -29,6 +29,18 @@ for (const { endpoint, parameter } of [
     }
   });
 
+  test(`@api @contract GET ${endpoint} rejects malformed and double-encoded ${parameter} values`, async ({ request, mockApiServer }) => {
+    for (const value of ['%2531', '%252B1', '%31%00', '%C3%28', '%', '%GG']) {
+      await test.step(`encoded filter ${value}`, async () => {
+        const response = await request.get(`${mockApiServer.baseUrl}${endpoint}?${encodedParameter}=${value}`);
+
+        expect(response.status()).toBe(400);
+        expect(response.headers()['content-type']).toContain('application/json');
+        expect(await response.json()).toEqual({ error: `${parameter} must be a positive safe integer` });
+      });
+    }
+  });
+
   test(`@api @contract GET ${endpoint} rejects repeated ${parameter} filters`, async ({ request, mockApiServer }) => {
     for (const second of ['1', '2', 'invalid']) {
       const response = await request.get(
