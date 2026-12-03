@@ -9,7 +9,14 @@ for (const { endpoint, parameter } of [
   )).join('');
 
   test(`@api @contract GET ${endpoint} rejects invalid ${parameter} filters`, async ({ request, mockApiServer }) => {
-    for (const value of ['invalid', '', '0', '-1', '1.5', '1e0', 'Infinity', '9007199254740992']) {
+    const invalidValues = [
+      'invalid', '', '0', '-1', '1.5', '1e0', 'Infinity', '9007199254740992',
+      ' 1', '1 ', '+1', // Numeric coercion must not relax decimal syntax.
+      '0x1', '0b1', '0o1', // Alternative numeric bases.
+      '\uff11', '\u0661', // Fullwidth and Arabic-Indic digits.
+    ];
+
+    for (const value of invalidValues) {
       await test.step(`filter ${JSON.stringify(value)}`, async () => {
         const response = await request.get(`${mockApiServer.baseUrl}${endpoint}`, {
           params: { [parameter]: value },
