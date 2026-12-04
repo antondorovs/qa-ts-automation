@@ -1,7 +1,13 @@
 import { test, expect } from './fixtures/api.fixture';
 
 const invalidBodies = [
-  { name: 'malformed JSON', body: '{', error: 'Request body must contain valid JSON' },
+  ...[
+    { name: 'truncated object', body: '{' },
+    { name: 'trailing comma', body: '{"name":"QA",}' },
+    { name: 'JSON comment', body: '{"name":/* comment */"QA"}' },
+    { name: 'multiple JSON documents', body: '{} {}' },
+    { name: 'unescaped newline', body: '{"name":"line\nbreak"}' },
+  ].map((example) => ({ ...example, error: 'Request body must contain valid JSON' })),
   ...['null', '[]', '"text"', '42', 'true'].map((body) => ({
     name: `non-object JSON (${body})`,
     body,
