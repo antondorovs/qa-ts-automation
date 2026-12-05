@@ -28,4 +28,24 @@ test.describe('@api @auth authentication contract', () => {
     expect(response.status()).toBe(400);
     expect(body).toEqual({ error: 'email and password are required' });
   });
+
+  test('missing and non-string credentials should be rejected without breaking login', async ({ request, mockApiServer }) => {
+    const url = `${mockApiServer.baseUrl}/api/login`;
+
+    for (const field of ['email', 'password']) {
+      for (const value of [undefined, null, 17, false, {}, []]) {
+        await test.step(`${field}=${JSON.stringify(value) ?? 'omitted'}`, async () => {
+          const response = await request.post(url, { data: { ...VALID_LOGIN, [field]: value } });
+
+          expect(response.status()).toBe(400);
+          expect(response.headers()['content-type']).toContain('application/json');
+          expect(await response.json()).toEqual({ error: 'email and password are required' });
+        });
+      }
+    }
+
+    const response = await request.post(url, { data: VALID_LOGIN });
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toEqual({ token: MOCK_AUTH_TOKEN });
+  });
 });
