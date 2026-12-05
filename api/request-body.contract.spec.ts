@@ -1,5 +1,28 @@
 import { test, expect } from './fixtures/api.fixture';
 
+for (const { endpoint, field, payload } of [
+  { endpoint: '/users', field: 'name', payload: { name: 'MARKER', username: 'escaped', email: 'qa@example.com' } },
+  { endpoint: '/posts', field: 'title', payload: { title: 'MARKER', body: 'Post body', userId: 1 } },
+  { endpoint: '/comments', field: 'name', payload: { name: 'MARKER', email: 'qa@example.com', body: 'Comment body', postId: 1 } },
+]) {
+  test(`@api @contract POST ${endpoint} decodes and persists valid JSON escapes`, async ({ request, mockApiServer }) => {
+    const text = 'quote: " slash: \\ newline: \n tab: \t Unicode: Ж 😀';
+    const expected = { ...payload, [field]: text };
+    const body = JSON.stringify(expected).replace('Ж', '\\u0416').replace('😀', '\\ud83d\\ude00');
+    const response = await request.post(`${mockApiServer.baseUrl}${endpoint}`, {
+      headers: { 'content-type': 'application/json' },
+      data: Buffer.from(body),
+    });
+
+    expect(response.status()).toBe(201);
+    const created = await response.json();
+    expect(created).toMatchObject(expected);
+    const collection = await request.get(`${mockApiServer.baseUrl}${endpoint}`);
+    expect(collection.status()).toBe(200);
+    expect(await collection.json()).toContainEqual(created);
+  });
+}
+
 const invalidBodies = [
   ...[
     { name: 'truncated object', body: '{' },
