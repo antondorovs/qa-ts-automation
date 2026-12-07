@@ -29,6 +29,24 @@ test.describe('@api @auth authentication contract', () => {
     expect(body).toEqual({ error: 'email and password are required' });
   });
 
+  test('whitespace-padded credentials should not authenticate', async ({ request, mockApiServer }) => {
+    const url = `${mockApiServer.baseUrl}/api/login`;
+
+    for (const field of ['email', 'password'] as const) {
+      for (const whitespace of [' ', '\u00a0']) {
+        for (const value of [whitespace + VALID_LOGIN[field], VALID_LOGIN[field] + whitespace]) {
+          await test.step(`${field}=${JSON.stringify(value)}`, async () => {
+            const response = await request.post(url, { data: { ...VALID_LOGIN, [field]: value } });
+
+            expect(response.status()).toBe(401);
+            expect(response.headers()['content-type']).toContain('application/json');
+            expect(await response.json()).toEqual({ error: 'Invalid credentials' });
+          });
+        }
+      }
+    }
+  });
+
   test('missing and non-string credentials should be rejected without breaking login', async ({ request, mockApiServer }) => {
     const url = `${mockApiServer.baseUrl}/api/login`;
 
