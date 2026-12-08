@@ -5,6 +5,26 @@ for (const { endpoint, field, payload } of [
   { endpoint: '/posts', field: 'title', payload: { title: 'MARKER', body: 'Post body', userId: 1 } },
   { endpoint: '/comments', field: 'name', payload: { name: 'MARKER', email: 'qa@example.com', body: 'Comment body', postId: 1 } },
 ]) {
+  test(`@api @contract POST ${endpoint} decodes Unicode-escaped JSON member names`, async ({ request, mockApiServer }) => {
+    const members = Object.entries(payload).map(([key, value]) => {
+      const escapedKey = [...key].map((character) => (
+        `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`
+      )).join('');
+      return `"${escapedKey}":${JSON.stringify(value)}`;
+    });
+    const response = await request.post(`${mockApiServer.baseUrl}${endpoint}`, {
+      headers: { 'content-type': 'application/json' },
+      data: Buffer.from(`{${members.join(',')}}`),
+    });
+
+    expect(response.status()).toBe(201);
+    const created = await response.json();
+    expect(created).toMatchObject(payload);
+    const collection = await request.get(`${mockApiServer.baseUrl}${endpoint}`);
+    expect(collection.status()).toBe(200);
+    expect(await collection.json()).toContainEqual(created);
+  });
+
   test(`@api @contract POST ${endpoint} decodes and persists valid JSON escapes`, async ({ request, mockApiServer }) => {
     const text = 'quote: " slash: \\ newline: \n tab: \t Unicode: Ж 😀';
     const expected = { ...payload, [field]: text };
