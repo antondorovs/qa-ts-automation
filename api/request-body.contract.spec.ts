@@ -50,6 +50,10 @@ const invalidBodies = [
     { name: 'JSON comment', body: '{"name":/* comment */"QA"}' },
     { name: 'multiple JSON documents', body: '{} {}' },
     { name: 'unescaped newline', body: '{"name":"line\nbreak"}' },
+    { name: 'unsupported escape', body: '{"name":"\\q"}' },
+    { name: 'JavaScript hexadecimal escape', body: '{"name":"\\x41"}' },
+    { name: 'truncated Unicode escape', body: '{"name":"\\u12"}' },
+    { name: 'non-hexadecimal Unicode escape', body: '{"name":"\\u00GG"}' },
   ].map((example) => ({ ...example, error: 'Request body must contain valid JSON' })),
   ...['null', '[]', '"text"', '42', 'true'].map((body) => ({
     name: `non-object JSON (${body})`,
