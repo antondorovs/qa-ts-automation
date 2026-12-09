@@ -25,6 +25,22 @@ for (const { endpoint, field, payload } of [
     expect(await collection.json()).toContainEqual(created);
   });
 
+  test(`@api @contract POST ${endpoint} preserves literal escape-looking text`, async ({ request, mockApiServer }) => {
+    const text = String.raw`literal newline: \n Unicode: \u0416 surrogate: \ud83d\ude00 unsupported: \q malformed: \u00GG`;
+    const expected = { ...payload, [field]: text };
+    const response = await request.post(`${mockApiServer.baseUrl}${endpoint}`, {
+      headers: { 'content-type': 'application/json' },
+      data: Buffer.from(JSON.stringify(expected)),
+    });
+
+    expect(response.status()).toBe(201);
+    const created = await response.json();
+    expect(created).toMatchObject(expected);
+    const collection = await request.get(`${mockApiServer.baseUrl}${endpoint}`);
+    expect(collection.status()).toBe(200);
+    expect(await collection.json()).toContainEqual(created);
+  });
+
   test(`@api @contract POST ${endpoint} decodes and persists valid JSON escapes`, async ({ request, mockApiServer }) => {
     const text = 'quote: " slash: \\ newline: \n tab: \t Unicode: Ж 😀';
     const expected = { ...payload, [field]: text };
