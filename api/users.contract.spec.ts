@@ -32,6 +32,10 @@ test.describe('@api @contract local users contract', () => {
     expectUserShape(user);
     expect(user).toMatchObject(payload);
     expect(user.id).toBe(11);
+
+    const storedResponse = await jsonPlaceholderClient.getUser(user.id);
+    expect(storedResponse.status()).toBe(200);
+    expect(await storedResponse.json()).toEqual(user);
   });
 
   test('POST /users should reject incomplete payloads', async ({ jsonPlaceholderClient }) => {
