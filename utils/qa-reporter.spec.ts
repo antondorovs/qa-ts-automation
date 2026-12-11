@@ -43,6 +43,25 @@ import { buildQaRunReport, renderQaReportMarkdown } from './qa-report';
 import { mapPlaywrightResult, mapPlaywrightStatus } from './qa-reporter';
 
 test.describe('@utils @contract QA run intelligence', () => {
+  test('reporter errors remove terminal hyperlinks and control sequences', () => {
+    const result = mapPlaywrightResult({
+      id: 'terminal-error',
+      suite: 'api/example.spec.ts',
+      title: 'reports readable errors',
+      tags: ['@api'],
+      outcome: 'unexpected',
+      attempts: [{
+        duration: 10,
+        status: 'failed',
+        error: {
+          message: '\u001b]8;;https://example.com\u0007details\u001b]8;;\u0007 \u001b[31mfailed\u001b[0m\u001b[K',
+        },
+      }],
+    });
+
+    expect(result.error).toBe('details failed');
+  });
+
   test('Playwright outcomes should map retries and failures to QA statuses', () => {
     expect(mapPlaywrightStatus('expected', 'passed')).toBe(STATUS.PASSED);
     expect(mapPlaywrightStatus('expected', 'failed')).toBe(STATUS.PASSED);

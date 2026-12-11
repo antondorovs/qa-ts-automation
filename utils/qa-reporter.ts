@@ -1,5 +1,6 @@
 import { appendFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import type {
   FullConfig,
   FullResult,
@@ -124,5 +125,5 @@ function normalizePath(filePath: string): string {
 }
 
 function cleanError(value?: string): string | undefined {
-  return value?.replace(/\u001B\[[0-9;]*m/g, '').trim();
+  return value === undefined ? undefined : stripVTControlCharacters(value).trim();
 }
