@@ -277,6 +277,24 @@ test.describe('@utils @contract QA run intelligence', () => {
     expect(report.failedTests.map(({ error }) => error)).toEqual(errors);
   });
 
+  test('Markdown failure and slow lists keep multiline labels on one line', () => {
+    for (const separator of ['\r\n', '\n', '\r']) {
+      const title = `first${separator}second`;
+      const suite = `api${separator}example.spec.ts`;
+      const report = buildQaRunReport([{
+        ...createResult(title, STATUS.FAILED, 3000),
+        suite,
+        error: 'Assertion failed',
+      }], { runStatus: 'failed', durationMs: 3000 });
+      const markdown = renderQaReportMarkdown(report);
+
+      expect(markdown).toContain('- **first second** (api example.spec.ts, failed): Assertion failed\n');
+      expect(markdown).toContain('- first second (api example.spec.ts): 3.00s\n');
+      expect(report.failedTests[0]).toMatchObject({ title, suite });
+      expect(report.slowTests[0]).toMatchObject({ title, suite });
+    }
+  });
+
   test('Markdown summary should include failure and flaky rates for executed tests', () => {
     const report = buildQaRunReport([
       createResult('passing smoke', STATUS.PASSED),

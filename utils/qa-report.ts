@@ -526,7 +526,7 @@ export function renderQaReportMarkdown(report: QaRunReport): string {
       '## Failures',
       '',
       ...report.failedTests.map((test) => (
-        `- **${test.title}** (${test.suite}, ${test.status}): ${firstLine(test.error)}`
+        `- **${singleLine(test.title)}** (${singleLine(test.suite)}, ${test.status}): ${firstLine(test.error)}`
       )),
     );
   }
@@ -543,7 +543,7 @@ export function renderQaReportMarkdown(report: QaRunReport): string {
       '## Slow Tests',
       '',
       ...report.slowTests.map((test) => (
-        `- ${test.title} (${test.suite}): ${formatDuration(test.durationMs)}`
+        `- ${singleLine(test.title)} (${singleLine(test.suite)}): ${formatDuration(test.durationMs)}`
       )),
     );
   }
@@ -561,7 +561,11 @@ function formatDuration(durationMs: number): string {
 }
 
 function escapeTable(value: string): string {
-  return value.replace(/\r\n|[\r\n]/g, ' ').replace(/\|/g, '\\|');
+  return singleLine(value).replace(/\|/g, '\\|');
+}
+
+function singleLine(value: string): string {
+  return value.replace(/\r\n|[\r\n]/g, ' ');
 }
 
 function firstLine(value: string): string {
