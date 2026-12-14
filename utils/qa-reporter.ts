@@ -32,7 +32,9 @@ export function mapPlaywrightResult(input: PlaywrightResultInput): QaTestResult 
     durationMs: input.attempts.reduce((sum, attempt) => sum + attempt.duration, 0),
     attempts: input.attempts.length,
     tags: input.tags.map(normalizeTag),
-    error: finalAttempt?.error ? cleanError(finalAttempt.error.message || finalAttempt.error.stack) : undefined,
+    error: finalAttempt?.error
+      ? cleanError(finalAttempt.error.message || finalAttempt.error.stack || finalAttempt.error.value)
+      : undefined,
   };
 }
 

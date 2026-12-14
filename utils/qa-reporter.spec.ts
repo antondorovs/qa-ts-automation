@@ -43,6 +43,26 @@ import { buildQaRunReport, renderQaReportMarkdown } from './qa-report';
 import { mapPlaywrightResult, mapPlaywrightStatus } from './qa-reporter';
 
 test.describe('@utils @contract QA run intelligence', () => {
+  test('reporter preserves thrown values after message and stack fallbacks', () => {
+    for (const { error, expected } of [
+      { error: { value: '\u001b[31mthrown string\u001b[0m' }, expected: 'thrown string' },
+      { error: { value: '{ reason: "fixture unavailable" }' }, expected: '{ reason: "fixture unavailable" }' },
+      { error: { message: '', stack: 'stack details', value: 'thrown value' }, expected: 'stack details' },
+      { error: { message: 'message details', stack: 'stack details', value: 'thrown value' }, expected: 'message details' },
+    ]) {
+      const result = mapPlaywrightResult({
+        id: 'thrown-value',
+        suite: 'api/example.spec.ts',
+        title: 'reports thrown values',
+        tags: ['@api'],
+        outcome: 'unexpected',
+        attempts: [{ duration: 10, status: 'failed', error }],
+      });
+
+      expect(result.error).toBe(expected);
+    }
+  });
+
   test('reporter errors remove terminal hyperlinks and control sequences', () => {
     const result = mapPlaywrightResult({
       id: 'terminal-error',
