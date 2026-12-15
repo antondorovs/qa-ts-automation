@@ -29,6 +29,23 @@ test.describe('@api @auth authentication contract', () => {
     expect(body).toEqual({ error: 'email and password are required' });
   });
 
+  test('unsupported methods cannot authenticate even with valid credentials', async ({ request, mockApiServer }) => {
+    const url = `${mockApiServer.baseUrl}/api/login`;
+
+    for (const method of ['GET', 'PUT', 'PATCH', 'DELETE']) {
+      await test.step(method, async () => {
+        const response = await request.fetch(url, { method, data: VALID_LOGIN });
+        expect(response.status()).toBe(404);
+        expect(response.headers()['content-type']).toContain('application/json');
+        expect(await response.json()).toEqual({ error: 'Resource not found' });
+      });
+    }
+
+    const response = await request.post(url, { data: VALID_LOGIN });
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toEqual({ token: MOCK_AUTH_TOKEN });
+  });
+
   test('whitespace-padded credentials should not authenticate', async ({ request, mockApiServer }) => {
     const url = `${mockApiServer.baseUrl}/api/login`;
 
