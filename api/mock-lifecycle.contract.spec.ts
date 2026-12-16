@@ -2,6 +2,36 @@ import { test, expect } from '@playwright/test';
 import { MockApiServer } from './mock/mock-api.server';
 import { buildUserPayload } from '../utils/test-data-builder';
 
+test('@api @contract mock API instances isolate user data and shutdown', async ({ request }) => {
+  const first = new MockApiServer();
+  const second = new MockApiServer();
+
+  try {
+    await first.start();
+    await second.start();
+    expect(first.baseUrl).not.toBe(second.baseUrl);
+    const beforeResponse = await request.get(`${second.baseUrl}/users`);
+    expect(beforeResponse.status()).toBe(200);
+    const before = await beforeResponse.json();
+    const createdResponse = await request.post(`${first.baseUrl}/users`, { data: buildUserPayload() });
+    expect(createdResponse.status()).toBe(201);
+    const created = await createdResponse.json();
+    const firstResponse = await request.get(`${first.baseUrl}/users`);
+    expect(firstResponse.status()).toBe(200);
+    expect(await firstResponse.json()).toEqual([...before, created]);
+
+    const isolatedResponse = await request.get(`${second.baseUrl}/users`);
+    expect(isolatedResponse.status()).toBe(200);
+    expect(await isolatedResponse.json()).toEqual(before);
+    await first.stop();
+    const survivingResponse = await request.get(`${second.baseUrl}/users`);
+    expect(survivingResponse.status()).toBe(200);
+    expect(await survivingResponse.json()).toEqual(before);
+  } finally {
+    await Promise.all([first.stop(), second.stop()]);
+  }
+});
+
 test('@api @contract restarting the mock API restores seeded users', async ({ request }) => {
   const server = new MockApiServer();
 
