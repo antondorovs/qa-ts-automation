@@ -43,6 +43,33 @@ import { buildQaRunReport, renderQaReportMarkdown } from './qa-report';
 import { mapPlaywrightResult, mapPlaywrightStatus } from './qa-reporter';
 
 test.describe('@utils @contract QA run intelligence', () => {
+  test('reporter preserves every error from the final attempt', () => {
+    const first = { message: 'First assertion failed' };
+    const attempt = {
+      duration: 10,
+      status: 'failed' as const,
+      error: first,
+      errors: [first, { value: '\u001b[31mSecond assertion failed\u001b[0m' }],
+    };
+    const input = {
+      id: 'multiple-errors',
+      suite: 'api/example.spec.ts',
+      title: 'reports all soft assertion failures',
+      tags: ['@api'],
+      outcome: 'unexpected' as const,
+      attempts: [
+        { ...attempt, error: { message: 'Previous attempt' }, errors: [{ message: 'Previous attempt' }] },
+        attempt,
+      ],
+    };
+
+    const result = mapPlaywrightResult(input);
+    expect(result.error).toBe('First assertion failed\nSecond assertion failed');
+    const report = buildQaRunReport([result], { runStatus: 'failed', durationMs: 20 });
+    expect(report.failedTests[0].error).toBe(result.error);
+    expect(mapPlaywrightResult({ ...input, attempts: [{ ...attempt, errors: [] }] }).error).toBe(first.message);
+  });
+
   test('reporter preserves thrown values after message and stack fallbacks', () => {
     for (const { error, expected } of [
       { error: { value: '\u001b[31mthrown string\u001b[0m' }, expected: 'thrown string' },

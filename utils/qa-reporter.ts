@@ -18,11 +18,16 @@ export type PlaywrightResultInput = {
   title: string;
   tags: string[];
   outcome: ReturnType<TestCase['outcome']>;
-  attempts: Array<Pick<TestResult, 'duration' | 'error' | 'status'>>;
+  attempts: Array<Pick<TestResult, 'duration' | 'error' | 'status'> & Partial<Pick<TestResult, 'errors'>>>;
 };
 
 export function mapPlaywrightResult(input: PlaywrightResultInput): QaTestResult {
   const finalAttempt = input.attempts.at(-1);
+  const errors = finalAttempt?.errors?.length
+    ? finalAttempt.errors
+    : finalAttempt?.error ? [finalAttempt.error] : [];
+  const error = errors.map((item) => cleanError(item.message || item.stack || item.value))
+    .filter(Boolean).join('\n') || undefined;
 
   return {
     id: input.id,
@@ -32,9 +37,7 @@ export function mapPlaywrightResult(input: PlaywrightResultInput): QaTestResult 
     durationMs: input.attempts.reduce((sum, attempt) => sum + attempt.duration, 0),
     attempts: input.attempts.length,
     tags: input.tags.map(normalizeTag),
-    error: finalAttempt?.error
-      ? cleanError(finalAttempt.error.message || finalAttempt.error.stack || finalAttempt.error.value)
-      : undefined,
+    error,
   };
 }
 
