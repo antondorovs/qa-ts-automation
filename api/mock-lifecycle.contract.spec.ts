@@ -32,7 +32,7 @@ test('@api @contract mock API instances isolate user data and shutdown', async (
   }
 });
 
-test('@api @contract restarting the mock API restores seeded users', async ({ request }) => {
+test('@api @contract repeated start preserves users and restart restores seeds', async ({ request }) => {
   const server = new MockApiServer();
 
   try {
@@ -43,6 +43,9 @@ test('@api @contract restarting the mock API restores seeded users', async ({ re
     const createdResponse = await request.post(`${server.baseUrl}/users`, { data: buildUserPayload() });
     expect(createdResponse.status()).toBe(201);
     const created = await createdResponse.json();
+    const activeUrl = server.baseUrl;
+    await server.start();
+    expect(server.baseUrl).toBe(activeUrl);
     const storedResponse = await request.get(`${server.baseUrl}/users/${created.id}`);
     expect(storedResponse.status()).toBe(200);
     expect(await storedResponse.json()).toEqual(created);
