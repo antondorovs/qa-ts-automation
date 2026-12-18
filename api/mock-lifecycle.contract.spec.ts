@@ -2,6 +2,26 @@ import { test, expect } from '@playwright/test';
 import { MockApiServer } from './mock/mock-api.server';
 import { buildUserPayload } from '../utils/test-data-builder';
 
+test('@api @contract concurrent mock API starts all wait for readiness', async ({ request }) => {
+  const server = new MockApiServer();
+
+  try {
+    const addresses = await Promise.all(Array.from({ length: 3 }, async () => {
+      await server.start();
+      const address = server.baseUrl;
+      expect(address).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
+      const response = await request.get(`${address}/users`);
+      expect(response.status()).toBe(200);
+      expect(await response.json()).toHaveLength(10);
+      return address;
+    }));
+
+    expect(new Set(addresses).size).toBe(1);
+  } finally {
+    await server.stop();
+  }
+});
+
 test('@api @contract mock API instances isolate user data and shutdown', async ({ request }) => {
   const first = new MockApiServer();
   const second = new MockApiServer();

@@ -19,17 +19,19 @@ class InvalidRequestError extends Error {}
 
 export class MockApiServer {
   private server: Server | undefined;
+  private startup: Promise<void> | undefined;
   private users: UserRecord[] = [];
   private posts: PostRecord[] = [];
   private comments: CommentRecord[] = [];
 
   baseUrl = '';
 
-  async start(): Promise<void> {
-    if (this.server) {
-      return;
-    }
+  start(): Promise<void> {
+    this.startup ??= this.startServer();
+    return this.startup;
+  }
 
+  private async startServer(): Promise<void> {
     this.users = createUsers();
     this.posts = createPosts();
     this.comments = createComments();
@@ -45,6 +47,7 @@ export class MockApiServer {
   }
 
   async stop(): Promise<void> {
+    await this.startup;
     if (!this.server) {
       return;
     }
@@ -52,6 +55,7 @@ export class MockApiServer {
     this.server.close();
     await once(this.server, 'close');
     this.server = undefined;
+    this.startup = undefined;
     this.baseUrl = '';
   }
 
