@@ -2,6 +2,24 @@ import { test, expect } from '@playwright/test';
 import { MockApiServer } from './mock/mock-api.server';
 import { buildUserPayload } from '../utils/test-data-builder';
 
+test('@api @contract stopping during startup allows a fresh restart', async ({ request }) => {
+  const server = new MockApiServer();
+
+  try {
+    const starting = server.start();
+    const stopping = server.stop();
+    await Promise.all([starting, stopping]);
+    expect(server.baseUrl).toBe('');
+
+    await server.start();
+    const response = await request.get(`${server.baseUrl}/users`);
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toHaveLength(10);
+  } finally {
+    await server.stop();
+  }
+});
+
 test('@api @contract concurrent mock API starts all wait for readiness', async ({ request }) => {
   const server = new MockApiServer();
 
