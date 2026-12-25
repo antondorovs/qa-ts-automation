@@ -1,6 +1,40 @@
 import { test, expect } from '@playwright/test';
 import { MockApiServer } from './mock/mock-api.server';
-import { buildUserPayload } from '../utils/test-data-builder';
+import { buildCommentPayload, buildPostPayload, buildUserPayload } from '../utils/test-data-builder';
+
+for (const { endpoint, payload } of [
+  { endpoint: '/posts', payload: buildPostPayload() },
+  { endpoint: '/comments', payload: buildCommentPayload() },
+]) {
+  test(`@api @contract restart restores ${endpoint} seeds and identifier sequence`, async ({ request }) => {
+    const server = new MockApiServer();
+
+    try {
+      await server.start();
+      const beforeResponse = await request.get(`${server.baseUrl}${endpoint}`);
+      expect(beforeResponse.status()).toBe(200);
+      const before = await beforeResponse.json();
+      const createdResponse = await request.post(`${server.baseUrl}${endpoint}`, { data: payload });
+      expect(createdResponse.status()).toBe(201);
+      const created = await createdResponse.json();
+      const populatedResponse = await request.get(`${server.baseUrl}${endpoint}`);
+      expect(populatedResponse.status()).toBe(200);
+      expect(await populatedResponse.json()).toEqual([...before, created]);
+
+      await server.stop();
+      await server.start();
+      const restoredResponse = await request.get(`${server.baseUrl}${endpoint}`);
+      expect(restoredResponse.status()).toBe(200);
+      expect(await restoredResponse.json()).toEqual(before);
+
+      const recreatedResponse = await request.post(`${server.baseUrl}${endpoint}`, { data: payload });
+      expect(recreatedResponse.status()).toBe(201);
+      expect(await recreatedResponse.json()).toEqual(created);
+    } finally {
+      await server.stop();
+    }
+  });
+}
 
 test('@api @contract stopping during startup allows a fresh restart', async ({ request }) => {
   const server = new MockApiServer();
