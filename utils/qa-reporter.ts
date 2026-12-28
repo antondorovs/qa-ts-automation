@@ -26,7 +26,7 @@ export function mapPlaywrightResult(input: PlaywrightResultInput): QaTestResult 
   const errors = finalAttempt?.errors?.length
     ? finalAttempt.errors
     : finalAttempt?.error ? [finalAttempt.error] : [];
-  const error = errors.map((item) => cleanError(item.message || item.stack || item.value))
+  const error = errors.map((item) => cleanError(item.message) || cleanError(item.stack) || cleanError(item.value))
     .filter(Boolean).join('\n') || undefined;
 
   return {

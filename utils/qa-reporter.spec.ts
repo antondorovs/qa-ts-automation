@@ -75,6 +75,8 @@ test.describe('@utils @contract QA run intelligence', () => {
       { error: { value: '\u001b[31mthrown string\u001b[0m' }, expected: 'thrown string' },
       { error: { value: '{ reason: "fixture unavailable" }' }, expected: '{ reason: "fixture unavailable" }' },
       { error: { message: '', stack: 'stack details', value: 'thrown value' }, expected: 'stack details' },
+      { error: { message: '\u001b[31m\u001b[0m', stack: 'stack details' }, expected: 'stack details' },
+      { error: { message: ' \n ', stack: '\u001b[K', value: 'thrown value' }, expected: 'thrown value' },
       { error: { message: 'message details', stack: 'stack details', value: 'thrown value' }, expected: 'message details' },
     ]) {
       const result = mapPlaywrightResult({
