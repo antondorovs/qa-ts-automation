@@ -26,6 +26,10 @@ for (const { endpoint, field, payload } of [
 
   test(`@api @contract POST ${endpoint} accepts positive safe ${field} boundaries`, async ({ request, mockApiServer }) => {
     const url = `${mockApiServer.baseUrl}${endpoint}`;
+    const before = await request.get(url);
+    expect(before.status()).toBe(200);
+    const expectedRecords: Record<string, unknown>[] = await before.json();
+
     for (const value of [1, Number.MAX_SAFE_INTEGER]) {
       const response = await request.post(url, { data: { ...payload, [field]: value } });
       expect(response.status()).toBe(201);
@@ -33,10 +37,15 @@ for (const { endpoint, field, payload } of [
       expect(created).toMatchObject({ ...payload, [field]: value });
       expect(Number.isSafeInteger(created.id)).toBe(true);
       expect(created.id).toBeGreaterThan(0);
+      expectedRecords.push(created);
+
+      const collection = await request.get(url);
+      expect(collection.status()).toBe(200);
+      expect(await collection.json()).toEqual(expectedRecords);
 
       const filtered = await request.get(url, { params: { [field]: String(value) } });
       expect(filtered.status()).toBe(200);
-      expect(await filtered.json()).toContainEqual(created);
+      expect(await filtered.json()).toEqual(expectedRecords.filter((record) => record[field] === value));
     }
   });
 }
